@@ -2,7 +2,9 @@ using MongoDB.Driver;
 using Microsoft.AspNetCore.OpenApi;
 using UserManagement.Domain.Interfaces;
 using UserManagement.Domain;
+using UserManagement.Domain.Validators;
 using UserManagement.Infrastructure.Repositories;
+using UserManagement.Contracts.DTOs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +22,13 @@ builder.Services.AddScoped<IMongoDatabase>(sp =>
     var client = sp.GetRequiredService<IMongoClient>();
     return client.GetDatabase(mongoDatabaseName);
 });
+
+// Validators
+builder.Services.AddScoped<IValidator<RegisterUserRequest>, NameValidator>();
+builder.Services.AddScoped<IValidator<RegisterUserRequest>, EmailValidator>();
+builder.Services.AddScoped<IValidator<RegisterUserRequest>, PhoneValidator>();
+builder.Services.AddScoped<IValidator<RegisterUserRequest>, AgeValidator>();
+builder.Services.AddScoped<IValidator<RegisterUserRequest>, PasswordValidator>();
 
 // Layer Dependencies
 builder.Services.AddScoped<IUserRepository, MongoUserRepository>();
