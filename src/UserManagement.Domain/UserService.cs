@@ -47,7 +47,7 @@ public class UserService : IUserService
         if (existingUser == null) throw new Exception("User not found.");
 
         request.Id = id;
-        request.Email = existingUser.Email; // Keep original email for validation/context
+        request.Email = existingUser.Email;
 
         foreach (var validator in _validators)
         {
@@ -71,6 +71,44 @@ public class UserService : IUserService
         if (user == null) return null;
 
         return MapToResponse(user);
+    }
+
+    public async Task DeactivateUserAsync(string id)
+    {
+        var user = await _userRepository.GetByIdAsync(id);
+        if (user == null) throw new Exception("User not found.");
+
+        await _userRepository.DeleteAsync(id);
+    }
+
+    public async Task ActivateUserAsync(string id)
+    {
+        var user = await _userRepository.GetByIdAsync(id, true);
+
+        if (user == null) throw new Exception("User not found.");
+        if (!user.IsDeleted) return; // Already active
+
+        // Validation: Before reactivating, we must ensure there isn't another active account
+        // with the same email or phone number.
+        var existingEmail = await _userRepository.GetByEmailAsync(user.Email);
+        if (existingEmail != null && existingEmail.Id != user.Id)
+            throw new Exception("Cannot reactivate: email is already in use by another active account.");
+
+        if (!string.IsNullOrEmpty(user.PhoneNumber))
+        {
+            var existingPhone = await _userRepository.GetByPhoneNumberAsync(user.PhoneNumber);
+            if (existingPhone != null && existingPhone.Id != user.Id)
+                throw new Exception("Cannot reactivate: phone number is already in use by another active account.");
+        }
+
+        user.IsDeleted = false;
+        await _userRepository.UpdateAsync(user);
+    }
+
+    public async Task<IEnumerable<UserResponse>> GetAllAsync()
+    {
+        var users = await _userRepository.GetAllAsync();
+        return users.Select(MapToResponse);
     }
 
     private string NormalizePhoneNumber(string phone)

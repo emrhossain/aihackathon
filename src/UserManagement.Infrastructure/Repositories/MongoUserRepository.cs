@@ -15,27 +15,34 @@ public class MongoUserRepository : IUserRepository
     {
         _users = database.GetCollection<UserEntity>("Users");
 
-        // Create indexes for uniqueness (ignoring soft-deleted is handled in logic)
         var emailIndex = new CreateIndexModel<UserEntity>(
             Builders<UserEntity>.IndexKeys.Ascending(u => u.Email),
             new CreateIndexOptions { Unique = true });
-
-        // We don't use DB-level uniqueness for phone because it's optional 
-        // and we handle the "active" check in logic.
 
         _users.Indexes.CreateOne(emailIndex);
     }
 
     public async Task<User?> GetByIdAsync(string id)
     {
-        var entity = await _users.Find(u => u.Id == id && !u.IsDeleted).FirstOrDefaultAsync();
+        return await GetByIdAsync(id, false);
+    }
+
+    public async Task<User?> GetByIdAsync(string id, bool includeDeleted)
+    {
+        var filter = includeDeleted
+            ? Builders<UserEntity>.Filter.Eq(u => u.Id, id)
+            : Builders<UserEntity>.Filter.And(
+                Builders<UserEntity>.Filter.Eq(u => u.Id, id),
+                Builders<UserEntity>.Filter.Eq(u => u.IsDeleted, false));
+
+        var entity = await _users.Find(filter).FirstOrDefaultAsync();
         return MapToDomain(entity);
     }
 
     public async Task<IEnumerable<User>> GetAllAsync()
     {
         var entities = await _users.Find(u => !u.IsDeleted).ToListAsync();
-        return entities.Select(MapToDomain).Where(u => u != null)!;
+        return entities.Select(MapToDomain).Where(u => u != null).Cast<User>();
     }
 
     public async Task AddAsync(User user)
@@ -59,10 +66,15 @@ public class MongoUserRepository : IUserRepository
 
     public async Task<IEnumerable<User>> FindAsync(Expression<Func<User, bool>> predicate)
     {
-        // For simplicity, we filter in memory or we'd need to rewrite the expression 
-        // to include !IsDeleted. Here we'll just get all active ones.
-        var active = await _users.Find(u => !u.IsDeleted).ToListAsync();
-        return active.Select(MapToDomain).Where(u => u != null).Cast<User>().AsQueryable().Where(predicate).ToList();
+        // For simplicity, we just fetch all and filter in memory, keeping it easy for now.
+        // In a real app, we'd want to translate the Expression to MongoDB Filter.
+        var entities = await _users.Find(_ => true).ToListAsync();
+        return entities.Select(MapToDomain)
+                       .Where(u => u != null)
+                       .Cast<User>()
+                       .AsQueryable()
+                       .Where(predicate)
+                       .ToList();
     }
 
     public async Task<User?> GetByEmailAsync(string email)

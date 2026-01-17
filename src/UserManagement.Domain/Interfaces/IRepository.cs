@@ -15,6 +15,7 @@ public interface IRepository<T> where T : class
 
 public interface IUserRepository : IRepository<User>
 {
+    Task<User?> GetByIdAsync(string id, bool includeDeleted);
     Task<User?> GetByEmailAsync(string email);
     Task<User?> GetByPhoneNumberAsync(string phoneNumber);
     Task<User?> GetDeletedByEmailAsync(string email);

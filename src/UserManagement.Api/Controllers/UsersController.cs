@@ -44,6 +44,43 @@ public class UsersController : ControllerBase
         }
     }
 
+    [HttpPost("{id}/deactivate")]
+    public async Task<IActionResult> Deactivate(string id)
+    {
+        try
+        {
+            await _userService.DeactivateUserAsync(id);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            if (ex.Message == "User not found.") return NotFound();
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{id}/activate")]
+    public async Task<IActionResult> Activate(string id)
+    {
+        try
+        {
+            await _userService.ActivateUserAsync(id);
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            if (ex.Message == "User not found.") return NotFound();
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<UserResponse>>> GetAll()
+    {
+        var result = await _userService.GetAllAsync();
+        return Ok(result);
+    }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<UserResponse>> GetById(string id)
     {
