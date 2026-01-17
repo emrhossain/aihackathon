@@ -3,6 +3,7 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace UserManagement.Infrastructure.Entities;
 
+[BsonIgnoreExtraElements]
 public class UserEntity
 {
     [BsonId]

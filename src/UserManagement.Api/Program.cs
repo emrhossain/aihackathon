@@ -4,6 +4,7 @@ using UserManagement.Domain.Interfaces;
 using UserManagement.Domain;
 using UserManagement.Domain.Validators;
 using UserManagement.Infrastructure.Repositories;
+using UserManagement.Infrastructure.Services;
 using UserManagement.Contracts.DTOs;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +33,7 @@ builder.Services.AddScoped<IValidator<IUserValidationContext>, PasswordValidator
 
 // Layer Dependencies
 builder.Services.AddScoped<IUserRepository, MongoUserRepository>();
+builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IUserService, UserService>();
 
 var app = builder.Build();

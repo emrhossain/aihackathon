@@ -9,11 +9,16 @@ public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
     private readonly IEnumerable<IValidator<IUserValidationContext>> _validators;
+    private readonly IEmailService _emailService;
 
-    public UserService(IUserRepository userRepository, IEnumerable<IValidator<IUserValidationContext>> validators)
+    public UserService(
+        IUserRepository userRepository,
+        IEnumerable<IValidator<IUserValidationContext>> validators,
+        IEmailService emailService)
     {
         _userRepository = userRepository;
         _validators = validators;
+        _emailService = emailService;
     }
 
     public async Task<UserResponse> RegisterUserAsync(RegisterUserRequest request)
@@ -37,6 +42,12 @@ public class UserService : IUserService
         };
 
         await _userRepository.AddAsync(user);
+
+        // Send welcome email
+        await _emailService.SendEmailAsync(
+            user.Email,
+            "Welcome to User Management System",
+            $"Hello {user.DisplayName},\n\nYour account has been successfully created. Welcome aboard!");
 
         return MapToResponse(user);
     }
