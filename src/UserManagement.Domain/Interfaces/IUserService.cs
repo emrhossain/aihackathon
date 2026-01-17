@@ -7,4 +7,5 @@ public interface IUserService
 {
     Task<UserResponse> RegisterUserAsync(RegisterUserRequest request);
     Task<UserResponse?> GetByIdAsync(string id);
+    Task<UserResponse> UpdateUserAsync(string id, UpdateUserRequest request);
 }

@@ -25,7 +25,21 @@ public class UsersController : ControllerBase
         }
         catch (Exception ex)
         {
-            // Business rule failures or validation errors
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id}")]
+    public async Task<ActionResult<UserResponse>> Update(string id, [FromBody] UpdateUserRequest request)
+    {
+        try
+        {
+            var result = await _userService.UpdateUserAsync(id, request);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            if (ex.Message == "User not found.") return NotFound();
             return BadRequest(new { message = ex.Message });
         }
     }

@@ -4,12 +4,12 @@ using System.Text.RegularExpressions;
 
 namespace UserManagement.Domain.Validators;
 
-public class NameValidator : IValidator<RegisterUserRequest>
+public class NameValidator : IValidator<IUserValidationContext>
 {
-    public Task ValidateAsync(RegisterUserRequest request)
+    public Task ValidateAsync(IUserValidationContext context)
     {
-        ValidateField(request.FirstName, "First Name");
-        ValidateField(request.LastName, "Last Name");
+        ValidateField(context.FirstName, "First Name");
+        ValidateField(context.LastName, "Last Name");
         return Task.CompletedTask;
     }
 

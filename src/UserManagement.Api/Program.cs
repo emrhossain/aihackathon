@@ -24,11 +24,11 @@ builder.Services.AddScoped<IMongoDatabase>(sp =>
 });
 
 // Validators
-builder.Services.AddScoped<IValidator<RegisterUserRequest>, NameValidator>();
-builder.Services.AddScoped<IValidator<RegisterUserRequest>, EmailValidator>();
-builder.Services.AddScoped<IValidator<RegisterUserRequest>, PhoneValidator>();
-builder.Services.AddScoped<IValidator<RegisterUserRequest>, AgeValidator>();
-builder.Services.AddScoped<IValidator<RegisterUserRequest>, PasswordValidator>();
+builder.Services.AddScoped<IValidator<IUserValidationContext>, NameValidator>();
+builder.Services.AddScoped<IValidator<IUserValidationContext>, EmailValidator>();
+builder.Services.AddScoped<IValidator<IUserValidationContext>, PhoneValidator>();
+builder.Services.AddScoped<IValidator<IUserValidationContext>, AgeValidator>();
+builder.Services.AddScoped<IValidator<IUserValidationContext>, PasswordValidator>();
 
 // Layer Dependencies
 builder.Services.AddScoped<IUserRepository, MongoUserRepository>();

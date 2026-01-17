@@ -8,9 +8,9 @@ namespace UserManagement.Domain;
 public class UserService : IUserService
 {
     private readonly IUserRepository _userRepository;
-    private readonly IEnumerable<IValidator<RegisterUserRequest>> _validators;
+    private readonly IEnumerable<IValidator<IUserValidationContext>> _validators;
 
-    public UserService(IUserRepository userRepository, IEnumerable<IValidator<RegisterUserRequest>> validators)
+    public UserService(IUserRepository userRepository, IEnumerable<IValidator<IUserValidationContext>> validators)
     {
         _userRepository = userRepository;
         _validators = validators;
@@ -39,6 +39,30 @@ public class UserService : IUserService
         await _userRepository.AddAsync(user);
 
         return MapToResponse(user);
+    }
+
+    public async Task<UserResponse> UpdateUserAsync(string id, UpdateUserRequest request)
+    {
+        var existingUser = await _userRepository.GetByIdAsync(id);
+        if (existingUser == null) throw new Exception("User not found.");
+
+        request.Id = id;
+        request.Email = existingUser.Email; // Keep original email for validation/context
+
+        foreach (var validator in _validators)
+        {
+            await validator.ValidateAsync(request);
+        }
+
+        existingUser.DisplayName = request.DisplayName;
+        existingUser.PhoneNumber = NormalizePhoneNumber(request.PhoneNumber);
+        existingUser.FirstName = request.FirstName.Trim();
+        existingUser.LastName = request.LastName.Trim();
+        existingUser.DateOfBirth = request.DateOfBirth;
+
+        await _userRepository.UpdateAsync(existingUser);
+
+        return MapToResponse(existingUser);
     }
 
     public async Task<UserResponse?> GetByIdAsync(string id)

@@ -4,13 +4,16 @@ using System.Text.RegularExpressions;
 
 namespace UserManagement.Domain.Validators;
 
-public class PasswordValidator : IValidator<RegisterUserRequest>
+public class PasswordValidator : IValidator<IUserValidationContext>
 {
-    public Task ValidateAsync(RegisterUserRequest request)
+    public Task ValidateAsync(IUserValidationContext context)
     {
-        var password = request.Password;
-        var email = request.Email;
-        var phone = request.PhoneNumber;
+        // Only validate password if it's provided (registration flow)
+        if (string.IsNullOrEmpty(context.Password)) return Task.CompletedTask;
+
+        var password = context.Password;
+        var email = context.Email;
+        var phone = context.PhoneNumber;
 
         if (password.Length < 10) throw new Exception("Password must be at least 10 characters long.");
         if (!Regex.IsMatch(password, @"[A-Z]")) throw new Exception("Password must contain at least one uppercase letter.");

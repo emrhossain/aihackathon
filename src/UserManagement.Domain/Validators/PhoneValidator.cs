@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace UserManagement.Domain.Validators;
 
-public class PhoneValidator : IValidator<RegisterUserRequest>
+public class PhoneValidator : IValidator<IUserValidationContext>
 {
     private readonly IUserRepository _userRepository;
 
@@ -13,18 +13,20 @@ public class PhoneValidator : IValidator<RegisterUserRequest>
         _userRepository = userRepository;
     }
 
-    public async Task ValidateAsync(RegisterUserRequest request)
+    public async Task ValidateAsync(IUserValidationContext context)
     {
-        if (string.IsNullOrWhiteSpace(request.PhoneNumber)) return;
+        if (string.IsNullOrWhiteSpace(context.PhoneNumber)) return;
 
-        var normalizedPhone = request.PhoneNumber.Replace(" ", "").Replace("-", "");
+        var normalizedPhone = context.PhoneNumber.Replace(" ", "").Replace("-", "");
         if (!Regex.IsMatch(normalizedPhone, @"^\+8801[3-9]\d{8}$"))
             throw new Exception("Invalid mobile number format. Expected +8801XXXXXXXXX");
 
         var existingPhone = await _userRepository.GetByPhoneNumberAsync(normalizedPhone);
-        if (existingPhone != null) throw new Exception("Mobile number is already in use.");
+        if (existingPhone != null && existingPhone.Id != context.Id)
+            throw new Exception("Mobile number is already in use.");
 
         var deletedPhone = await _userRepository.GetDeletedByPhoneNumberAsync(normalizedPhone);
-        if (deletedPhone != null) throw new Exception("This mobile number was previously associated with a deleted account.");
+        if (deletedPhone != null && deletedPhone.Id != context.Id)
+            throw new Exception("This mobile number was previously associated with a deleted account.");
     }
 }
